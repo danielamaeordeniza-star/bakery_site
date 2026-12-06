@@ -4,60 +4,61 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 if (!isset($db)) {
     mysqli_report(MYSQLI_REPORT_OFF);
 
-    // OPTIONAL: only fill this in if the automatic method below fails.
-    // Paste your MYSQL_URL value (from Railway, MySQL service, Variables).
-    $manual_url = '';
+    // ===== FILL THESE IN (Railway > MySQL service > Variables > eye icon) =====
+    // Use the PUBLIC values (MYSQL_PUBLIC_URL), they work from anywhere.
+    $manual = [
+        'host' => '',        // e.g. xxxx.proxy.rlwy.net
+        'port' => '',        // e.g. 12345
+        'user' => '',        // e.g. root
+        'pass' => '',        // your MYSQLPASSWORD
+        'name' => '',        // e.g. railway
+    ];
+    // =========================================================================
 
-    // Read variables from the web server's parent process,
-    // which keeps them even when PHP's own environment is empty.
-    $master = [];
-    $stat = @file_get_contents('/proc/self/stat');
-    $paths = [];
-    if ($stat && preg_match('/^\d+ \(.*\) \S (\d+)/', $stat, $m)) {
-        $paths[] = '/proc/' . $m[1] . '/environ';
-    }
-    $paths[] = '/proc/1/environ';
-    foreach ($paths as $f) {
-        $raw = @file_get_contents($f);
-        if (!$raw) continue;
-        foreach (explode("\0", $raw) as $line) {
-            $pos = strpos($line, '=');
-            if ($pos) $master[substr($line, 0, $pos)] = substr($line, $pos + 1);
-        }
-        if (isset($master['MYSQLHOST']) || isset($master['MYSQL_URL'])) break;
-    }
-
-    $env = function ($key) use ($master) {
+    $get = function ($key) {
         $v = getenv($key);
-        if ($v === false || $v === '') $v = $_ENV[$key] ?? $_SERVER[$key] ?? $master[$key] ?? '';
+        if ($v === false || $v === '') $v = $_ENV[$key] ?? $_SERVER[$key] ?? '';
         return $v;
     };
 
-    $host = $env('MYSQLHOST');
-    $user = $env('MYSQLUSER');
-    $pass = $env('MYSQLPASSWORD');
-    $name = $env('MYSQLDATABASE');
-    $port = $env('MYSQLPORT');
+    if ($manual['host'] !== '') {
+        // 1) values typed above
+        $host = $manual['host'];
+        $port = $manual['port'];
+        $user = $manual['user'];
+        $pass = $manual['pass'];
+        $name = $manual['name'];
+    } else {
+        // 2) Railway variables, if PHP can see them
+        $host = $get('MYSQLHOST');
+        $port = $get('MYSQLPORT');
+        $user = $get('MYSQLUSER');
+        $pass = $get('MYSQLPASSWORD');
+        $name = $get('MYSQLDATABASE');
 
-    $url = $manual_url ?: $env('MYSQL_URL');
-    if ((!$host || $manual_url) && $url) {
-        $p = parse_url($url);
-        $host = $p['host'] ?? '';
-        $port = $p['port'] ?? 3306;
-        $user = $p['user'] ?? '';
-        $pass = $p['pass'] ?? '';
-        $name = ltrim($p['path'] ?? '', '/');
-    }
+        // 3) or a single MYSQL_URL
+        if (!$host && ($url = $get('MYSQL_URL'))) {
+            $p = parse_url($url);
+            $host = $p['host'] ?? '';
+            $port = $p['port'] ?? '';
+            $user = isset($p['user']) ? urldecode($p['user']) : '';
+            $pass = isset($p['pass']) ? urldecode($p['pass']) : '';
+            $name = ltrim($p['path'] ?? '', '/');
+        }
 
-    // Local XAMPP only (never used on Railway when variables are found)
-    if (!$host) {
-        $host = 'localhost'; $user = 'root'; $pass = ''; $name = 'bakery_db'; $port = 3306;
+        // 4) local XAMPP
+        if (!$host) {
+            $host = 'localhost'; $port = 3306; $user = 'root'; $pass = ''; $name = 'bakery_db';
+        }
     }
 
     $db = new mysqli($host, $user, $pass, $name, (int)($port ?: 3306));
     if ($db->connect_error) {
         die('Database connection failed: ' . htmlspecialchars($db->connect_error)
-            . ' | host=' . htmlspecialchars($host));
+            . ' | host=' . htmlspecialchars($host)
+            . ' | port=' . htmlspecialchars((string)($port ?: 3306))
+            . ' | user=' . htmlspecialchars($user)
+            . ' | db=' . htmlspecialchars($name));
     }
     $db->set_charset('utf8mb4');
 }
@@ -95,10 +96,7 @@ if (!function_exists('category_emoji')) {
   <nav>
     <a href="menu.php">Menu</a>
     <?php if (is_logged_in()): ?>
-      <a href="logout.php">Log out</a>
-    <?php else: ?>
-      <a href="login.php">Log in</a>
-      <a href="signup.php">Sign up</a>
+      <a href="logout.php">Log in</a>
     <?php endif; ?>
   </nav>
 </header>
