@@ -4,59 +4,23 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 if (!isset($db)) {
     mysqli_report(MYSQLI_REPORT_OFF);
 
-    // ===== FILL THESE IN (Railway > MySQL service > Variables > eye icon) =====
-    // Use the PUBLIC values (MYSQL_PUBLIC_URL), they work from anywhere.
-    $manual = [
-        'host' => '',        // e.g. xxxx.proxy.rlwy.net
-        'port' => '',        // e.g. 12345
-        'user' => '',        // e.g. root
-        'pass' => '',        // your MYSQLPASSWORD
-        'name' => '',        // e.g. railway
-    ];
-    // =========================================================================
+    // ===== ONLY CHANGE THE PASSWORD LINE =====
+    $host = 'mysql.railway.internal';
+    $port = 3306;
+    $user = 'root';
+    $pass = 'PASTE_PASSWORD';   // copy MYSQL_ROOT_PASSWORD from Railway, keep the quotes
+    $name = 'railway';
+    // =========================================
 
-    $get = function ($key) {
-        $v = getenv($key);
-        if ($v === false || $v === '') $v = $_ENV[$key] ?? $_SERVER[$key] ?? '';
-        return $v;
-    };
-
-    if ($manual['host'] !== '') {
-        // 1) values typed above
-        $host = $manual['host'];
-        $port = $manual['port'];
-        $user = $manual['user'];
-        $pass = $manual['pass'];
-        $name = $manual['name'];
-    } else {
-        // 2) Railway variables, if PHP can see them
-        $host = $get('MYSQLHOST');
-        $port = $get('MYSQLPORT');
-        $user = $get('MYSQLUSER');
-        $pass = $get('MYSQLPASSWORD');
-        $name = $get('MYSQLDATABASE');
-
-        // 3) or a single MYSQL_URL
-        if (!$host && ($url = $get('MYSQL_URL'))) {
-            $p = parse_url($url);
-            $host = $p['host'] ?? '';
-            $port = $p['port'] ?? '';
-            $user = isset($p['user']) ? urldecode($p['user']) : '';
-            $pass = isset($p['pass']) ? urldecode($p['pass']) : '';
-            $name = ltrim($p['path'] ?? '', '/');
-        }
-
-        // 4) local XAMPP
-        if (!$host) {
-            $host = 'localhost'; $port = 3306; $user = 'root'; $pass = ''; $name = 'bakery_db';
-        }
+    if ($pass === 'PASTE_PASSWORD') {
+        die('Password not set yet: edit the $pass line in header.php');
     }
 
-    $db = new mysqli($host, $user, $pass, $name, (int)($port ?: 3306));
+    $db = new mysqli($host, $user, $pass, $name, (int)$port);
     if ($db->connect_error) {
         die('Database connection failed: ' . htmlspecialchars($db->connect_error)
             . ' | host=' . htmlspecialchars($host)
-            . ' | port=' . htmlspecialchars((string)($port ?: 3306))
+            . ' | port=' . (int)$port
             . ' | user=' . htmlspecialchars($user)
             . ' | db=' . htmlspecialchars($name));
     }
@@ -96,7 +60,10 @@ if (!function_exists('category_emoji')) {
   <nav>
     <a href="menu.php">Menu</a>
     <?php if (is_logged_in()): ?>
-      <a href="logout.php">Log in</a>
+      <a href="logout.php">Log out</a>
+    <?php else: ?>
+      <a href="login.php">Log in</a>
+      <a href="signup.php">Sign up</a>
     <?php endif; ?>
   </nav>
 </header>
