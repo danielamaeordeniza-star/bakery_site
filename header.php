@@ -4,9 +4,32 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 if (!isset($db)) {
     mysqli_report(MYSQLI_REPORT_OFF);
 
-    $env = function ($key) {
+    // OPTIONAL: only fill this in if the automatic method below fails.
+    // Paste your MYSQL_URL value (from Railway, MySQL service, Variables).
+    $manual_url = '';
+
+    // Read variables from the web server's parent process,
+    // which keeps them even when PHP's own environment is empty.
+    $master = [];
+    $stat = @file_get_contents('/proc/self/stat');
+    $paths = [];
+    if ($stat && preg_match('/^\d+ \(.*\) \S (\d+)/', $stat, $m)) {
+        $paths[] = '/proc/' . $m[1] . '/environ';
+    }
+    $paths[] = '/proc/1/environ';
+    foreach ($paths as $f) {
+        $raw = @file_get_contents($f);
+        if (!$raw) continue;
+        foreach (explode("\0", $raw) as $line) {
+            $pos = strpos($line, '=');
+            if ($pos) $master[substr($line, 0, $pos)] = substr($line, $pos + 1);
+        }
+        if (isset($master['MYSQLHOST']) || isset($master['MYSQL_URL'])) break;
+    }
+
+    $env = function ($key) use ($master) {
         $v = getenv($key);
-        if ($v === false || $v === '') $v = $_ENV[$key] ?? $_SERVER[$key] ?? '';
+        if ($v === false || $v === '') $v = $_ENV[$key] ?? $_SERVER[$key] ?? $master[$key] ?? '';
         return $v;
     };
 
@@ -16,7 +39,8 @@ if (!isset($db)) {
     $name = $env('MYSQLDATABASE');
     $port = $env('MYSQLPORT');
 
-    if (!$host && ($url = $env('MYSQL_URL'))) {
+    $url = $manual_url ?: $env('MYSQL_URL');
+    if ((!$host || $manual_url) && $url) {
         $p = parse_url($url);
         $host = $p['host'] ?? '';
         $port = $p['port'] ?? 3306;
@@ -25,16 +49,12 @@ if (!isset($db)) {
         $name = ltrim($p['path'] ?? '', '/');
     }
 
-    // Used when PHP does not receive Railway's variables
+    // Local XAMPP only (never used on Railway when variables are found)
     if (!$host) {
-        $host = 'PASTE_MYSQLHOST';
-        $port = 3306;                    // PASTE your MYSQLPORT
-        $user = 'root';                  // PASTE your MYSQLUSER
-        $pass = 'PASTE_MYSQLPASSWORD';
-        $name = 'railway';               // PASTE your MYSQLDATABASE
+        $host = 'localhost'; $user = 'root'; $pass = ''; $name = 'bakery_db'; $port = 3306;
     }
 
-    $db = new mysqli($host, $user, $pass, $name, (int)$port);
+    $db = new mysqli($host, $user, $pass, $name, (int)($port ?: 3306));
     if ($db->connect_error) {
         die('Database connection failed: ' . htmlspecialchars($db->connect_error)
             . ' | host=' . htmlspecialchars($host));
