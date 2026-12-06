@@ -51,20 +51,31 @@ if (!function_exists('category_emoji')) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= e($title ?? 'Golden Crust Bakery') ?></title>
+  <title><?= e(($title ?? 'Welcome') . ' | ' . $SITE) ?></title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <a href="index.php"><strong>🥖 Golden Crust Bakery</strong></a>
+<header class="top">
+  <a class="logo" href="index.php">🥖 <?= e($SITE) ?></a>
   <nav>
     <a href="menu.php">Menu</a>
-    <?php if (is_logged_in()): ?>
-      <a href="logout.php">Log out</a>
+    <a href="cart.php">Basket<?= $cartCount ? ' (' . $cartCount . ')' : '' ?></a>
+    <?php if ($user): ?><a href="my_orders.php">My orders</a><?php endif; ?>
+    <?php if (is_staff()): ?>
+      <a href="staff.php">Dashboard</a>
+      <a href="staff_products.php">Products</a>
+      <a href="staff_ingredients.php">Ingredients</a>
+      <a href="staff_payments.php">Payments</a>
+    <?php endif; ?>
+    <?php if ($user): ?>
+      <a href="logout.php">Log out (<?= e($user['username']) ?>)</a>
     <?php else: ?>
       <a href="login.php">Log in</a>
       <a href="signup.php">Sign up</a>
     <?php endif; ?>
   </nav>
 </header>
+<main>
+<?php flash_show(); ?>
+
 <main>
