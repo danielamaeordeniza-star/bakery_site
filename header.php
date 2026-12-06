@@ -46,6 +46,7 @@ if (!function_exists('category_emoji')) {
     }
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
