@@ -1,7 +1,9 @@
+<?php
+if (session_status() === PHP_SESSION_NONE) session_start();
+
 if (!isset($db)) {
     mysqli_report(MYSQLI_REPORT_OFF);
 
-    // Look for each variable in every place PHP may store it
     $env = function ($key) {
         $v = getenv($key);
         if ($v === false || $v === '') $v = $_ENV[$key] ?? $_SERVER[$key] ?? '';
@@ -14,7 +16,6 @@ if (!isset($db)) {
     $name = $env('MYSQLDATABASE');
     $port = $env('MYSQLPORT');
 
-    // Fallback: a single MYSQL_URL variable, if present
     if (!$host && ($url = $env('MYSQL_URL'))) {
         $p = parse_url($url);
         $host = $p['host'] ?? '';
@@ -24,7 +25,6 @@ if (!isset($db)) {
         $name = ltrim($p['path'] ?? '', '/');
     }
 
-    // Local XAMPP fallback only when running on your own PC
     if (!$host) {
         $host = 'localhost'; $user = 'root'; $pass = ''; $name = 'bakery_db'; $port = 3306;
     }
@@ -36,3 +36,45 @@ if (!isset($db)) {
     }
     $db->set_charset('utf8mb4');
 }
+
+if (!function_exists('e')) {
+    function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+}
+if (!function_exists('peso')) {
+    function peso($n) { return '₱' . number_format((float)$n, 2); }
+}
+if (!function_exists('is_logged_in')) {
+    function is_logged_in() { return !empty($_SESSION['user_id']); }
+}
+if (!function_exists('category_emoji')) {
+    function category_emoji($c) {
+        $c = strtolower((string)$c);
+        if (strpos($c, 'cake') !== false)  return '🎂';
+        if (strpos($c, 'pastr') !== false) return '🥐';
+        if (strpos($c, 'drink') !== false) return '☕';
+        return '🍞';
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><?= e($title ?? 'Golden Crust Bakery') ?></title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a href="index.php"><strong>🥖 Golden Crust Bakery</strong></a>
+  <nav>
+    <a href="menu.php">Menu</a>
+    <?php if (is_logged_in()): ?>
+      <a href="logout.php">Log out</a>
+    <?php else: ?>
+      <a href="login.php">Log in</a>
+      <a href="signup.php">Sign up</a>
+    <?php endif; ?>
+  </nav>
+</header>
+<main>
