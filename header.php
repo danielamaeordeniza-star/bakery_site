@@ -57,7 +57,7 @@ if (!function_exists('category_emoji')) {
 </head>
 <body>
 <header>
-  <a href="index.php"><strong>🥖 Golden Crust Bakery</strong></a>
+  <a href="index.php"><strong>🥖 Bake My Day </strong></a>
   <nav>
     <a href="menu.php">Menu</a>
     <?php if (is_logged_in()): ?>
