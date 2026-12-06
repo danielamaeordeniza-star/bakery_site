@@ -1,20 +1,22 @@
 <?php
+// header.php: no require/include of other pages, so no loops
 if (session_status() === PHP_SESSION_NONE) session_start();
 
-// Database connection (Railway variables, with local XAMPP fallback)
-$db = new mysqli(
-    getenv('MYSQLHOST') ?: 'localhost',
-    getenv('MYSQLUSER') ?: 'root',
-    getenv('MYSQLPASSWORD') ?: '',
-    getenv('MYSQLDATABASE') ?: 'bakery_db',
-    (int)(getenv('MYSQLPORT') ?: 3306)
-);
-if ($db->connect_error) {
-    die('DB error: ' . $db->connect_error);
+if (!isset($db)) {
+    mysqli_report(MYSQLI_REPORT_OFF);
+    $db = new mysqli(
+        getenv('MYSQLHOST') ?: 'localhost',
+        getenv('MYSQLUSER') ?: 'root',
+        getenv('MYSQLPASSWORD') ?: '',
+        getenv('MYSQLDATABASE') ?: 'bakery_db',
+        (int)(getenv('MYSQLPORT') ?: 3306)
+    );
+    if ($db->connect_error) {
+        die('Database connection failed: ' . htmlspecialchars($db->connect_error));
+    }
+    $db->set_charset('utf8mb4');
 }
-$db->set_charset('utf8mb4');
 
-// Helpers used by your pages (skip any your file already defines)
 if (!function_exists('e')) {
     function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 }
@@ -27,7 +29,7 @@ if (!function_exists('is_logged_in')) {
 if (!function_exists('category_emoji')) {
     function category_emoji($c) {
         $c = strtolower((string)$c);
-        if (strpos($c, 'cake') !== false) return '🎂';
+        if (strpos($c, 'cake') !== false)  return '🎂';
         if (strpos($c, 'pastr') !== false) return '🥐';
         if (strpos($c, 'drink') !== false) return '☕';
         return '🍞';
@@ -44,7 +46,7 @@ if (!function_exists('category_emoji')) {
 </head>
 <body>
 <header>
-  <a href="index.php"><strong>Golden Crust Bakery</strong></a>
+  <a href="index.php"><strong>🥖 Golden Crust Bakery</strong></a>
   <nav>
     <a href="menu.php">Menu</a>
     <?php if (is_logged_in()): ?>
