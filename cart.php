@@ -8,34 +8,51 @@ $items = []; $total = 0;
 if ($cart) {
     $ids = implode(',', array_map('intval', array_keys($cart)));
     $r = $db->query("SELECT * FROM products WHERE product_id IN ($ids) AND is_active=1");
-    while ($p = $r->fetch_assoc()) {
-        $p['qty'] = $cart[$p['product_id']]; $p['sub'] = $p['qty'] * $p['price'];
+    if ($r) while ($p = $r->fetch_assoc()) {
+        $p['qty'] = (int)$cart[(int)$p['product_id']]; $p['sub'] = $p['qty'] * $p['price'];
         $total += $p['sub']; $items[] = $p;
     }
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $items) {
     if (!isset($_SESSION['user'])) { header('Location: login.php?need=1'); exit; }
+    $uid  = (int)$_SESSION['user']['user_id'];
+    $name = $_SESSION['user']['full_name'];
+
     $db->begin_transaction();
-    try {
-        foreach ($items as $it) {   // lock + check stock
-            $s = $db->prepare('SELECT stock_qty FROM products WHERE product_id=? FOR UPDATE');
-            $s->bind_param('i', $it['product_id']); $s->execute();
-            $stock = $s->get_result()->fetch_row()[0];
-            if ($stock < $it['qty']) throw new Exception('Not enough stock for ' . $it['product_name']);
-        }
-        $uid = $_SESSION['user']['user_id']; $name = $_SESSION['user']['full_name'];
-        $o = $db->prepare('INSERT INTO orders (user_id, customer_name, total_amount) VALUES (?,?,?)');
-        $o->bind_param('isd', $uid, $name, $total); $o->execute(); $oid = $db->insert_id;
+    $good = true; $msg = ''; $oid = 0;
+
+    foreach ($items as $it) {                       // lock + check stock
+        $s = $db->prepare('SELECT stock_qty FROM products WHERE product_id=? FOR UPDATE');
+        $pid = (int)$it['product_id'];
+        $s->bind_param('i', $pid); $s->execute();
+        $row = $s->get_result()->fetch_row();
+        if (!$row || (int)$row[0] < (int)$it['qty']) { $good = false; $msg = 'Not enough stock for ' . $it['product_name']; break; }
+    }
+    if ($good) {                                    // total starts at 0 and is set after the items are saved
+        $o = $db->prepare("INSERT INTO orders (user_id, customer_name, status, total_amount) VALUES (?, ?, 'pending', 0)");
+        $o->bind_param('is', $uid, $name);
+        $good = $o->execute();
+        $oid = $good ? (int)$db->insert_id : 0;
+    }
+    if ($good) {
+        $i = $db->prepare('INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (?,?,?,?)');
         foreach ($items as $it) {
-            $i = $db->prepare('INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (?,?,?,?)');
-            $i->bind_param('iiid', $oid, $it['product_id'], $it['qty'], $it['price']); $i->execute();
-            $u = $db->prepare('UPDATE products SET stock_qty = stock_qty - ? WHERE product_id=?');
-            $u->bind_param('ii', $it['qty'], $it['product_id']); $u->execute();
+            $pid = (int)$it['product_id']; $qty = (int)$it['qty']; $price = (string)$it['price'];
+            $i->bind_param('iiis', $oid, $pid, $qty, $price);
+            if (!$i->execute()) { $good = false; break; }
         }
+    }
+    if ($good) {
+        $good = $db->query("UPDATE orders SET total_amount = (SELECT COALESCE(SUM(subtotal),0) FROM order_items WHERE order_id=$oid) WHERE order_id=$oid") !== false;
+    }
+    if ($good) {
         $db->commit(); $_SESSION['cart'] = []; $items = [];
         $ok = "Order #$oid placed! Please pay at pickup.";
-    } catch (Exception $ex) { $db->rollback(); $err = $ex->getMessage(); }
+    } else {
+        $db->rollback();
+        $err = $msg ?: 'Sorry, we could not place your order. Please try again.';
+    }
 }
 
 $title = 'Basket'; require 'header.php'; ?>
