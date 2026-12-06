@@ -25,14 +25,19 @@ if (!isset($db)) {
         $name = ltrim($p['path'] ?? '', '/');
     }
 
+    // Used when PHP does not receive Railway's variables
     if (!$host) {
-        $host = 'localhost'; $user = 'root'; $pass = ''; $name = 'bakery_db'; $port = 3306;
+        $host = 'PASTE_MYSQLHOST';
+        $port = 3306;                    // PASTE your MYSQLPORT
+        $user = 'root';                  // PASTE your MYSQLUSER
+        $pass = 'PASTE_MYSQLPASSWORD';
+        $name = 'railway';               // PASTE your MYSQLDATABASE
     }
 
     $db = new mysqli($host, $user, $pass, $name, (int)$port);
     if ($db->connect_error) {
         die('Database connection failed: ' . htmlspecialchars($db->connect_error)
-            . ' | host=' . htmlspecialchars($host ?: 'EMPTY'));
+            . ' | host=' . htmlspecialchars($host));
     }
     $db->set_charset('utf8mb4');
 }
