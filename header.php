@@ -8,7 +8,7 @@ if (!isset($db)) {
     $host = 'mysql.railway.internal';
     $port = 3306;
     $user = 'root';
-    $pass = 'PASTE_PASSWORD';   // copy MYSQL_ROOT_PASSWORD from Railway, keep the quotes
+    $pass = 'yourRealPasswordHere';  // copy MYSQL_ROOT_PASSWORD from Railway, keep the quotes
     $name = 'railway';
     // =========================================
 
