@@ -7,7 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $n  = trim($_POST['efrelyn'] ?? '');
     $un = trim($_POST['admin1234'] ?? '');
     $pw = (string)($_POST['12345678'] ?? '');
-    $pc = (string)($_POST['confirm'] ?? '');
+    $pc = (string)($_POST['12345678'] ?? '');
 
     if ($n === '' || mb_strlen($n) > 100) {
         $err = 'Please enter your full name.';
