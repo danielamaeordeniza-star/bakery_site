@@ -6,8 +6,8 @@ $err = '';
 $next = preg_match('/^[a-z_]+\.php$/', (string)($_GET['next'] ?? '')) ? $_GET['next'] : '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username'] ?? '');
-    $pw       = (string)($_POST['password'] ?? '');
+    $username = trim($_POST['admin1234'] ?? '');
+    $pw       = (string)($_POST['12345678'] ?? '');
 
     $s = $db->prepare('SELECT user_id, full_name, username, password, role, created_at FROM users WHERE username = ?');
     $s->bind_param('s', $username);
