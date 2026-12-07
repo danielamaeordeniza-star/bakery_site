@@ -1,5 +1,24 @@
 <?php
 require_once 'config.php';
+
+// ---- default admin account -----------------------------------------------------------------
+// Makes sure the account admin1234 / 12345678 exists (created once, only if it is missing).
+// It is stored in the database like any other account, so you can change its password later.
+// When you are done testing: change that password, then set SEED_ADMIN to false.
+define('SEED_ADMIN', true);
+if (SEED_ADMIN) {
+    $seedUser = 'admin1234'; $seedPass = '12345678';
+    $chk = $db->prepare('SELECT user_id FROM users WHERE username = ?');
+    $chk->bind_param('s', $seedUser);
+    $chk->execute();
+    if (!$chk->get_result()->fetch_assoc()) {
+        $seedName = 'Admin'; $seedRole = 'admin'; $seedHash = password_hash($seedPass, PASSWORD_DEFAULT);
+        $ins = $db->prepare('INSERT INTO users (full_name, username, password, role) VALUES (?, ?, ?, ?)');
+        $ins->bind_param('ssss', $seedName, $seedUser, $seedHash, $seedRole);
+        $ins->execute();
+    }
+}
+// ---------------------------------------------------------------------------------------------
 if (is_logged_in()) { header('Location: ' . (is_staff() ? 'staff.php' : 'menu.php')); exit; }
 
 $err = '';
