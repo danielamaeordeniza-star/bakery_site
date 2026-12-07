@@ -6,8 +6,8 @@ $err = '';
 $next = preg_match('/^[a-z_]+\.php$/', (string)($_GET['next'] ?? '')) ? $_GET['next'] : '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['admin1234'] ?? '');
-    $pw       = (string)($_POST['12345678'] ?? '');
+    $username = trim($_POST['username'] ?? '');
+    $pw       = (string)($_POST['password'] ?? '');
 
     $s = $db->prepare('SELECT user_id, full_name, username, password, role, created_at FROM users WHERE username = ?');
     $s->bind_param('s', $username);
@@ -44,15 +44,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $title = 'Log in'; require 'header.php'; ?>
-<h1>Log in</h1>
-<?php if (isset($_GET['need'])) echo '<div class="msg">Please log in to place your order.</div>';
-      if ($err) echo '<div class="msg">' . e($err) . '</div>'; ?>
-<form method="post" class="form card">
-  <label for="username">Username</label>
-  <input id="username" name="username" value="<?= e($_POST['username'] ?? '') ?>" required autofocus autocomplete="username">
-  <label for="password">Password</label>
-  <input id="password" type="password" name="password" required autocomplete="current-password">
-  <p><button>Log in</button></p>
-  <p class="muted">No account? <a href="signup.php">Sign up</a></p>
-</form>
+<section class="auth card">
+  <h1>Welcome back</h1>
+  <p class="sub">Log in to place and track your orders.</p>
+  <?php if (isset($_GET['need'])) echo '<div class="msg">Please log in to place your order.</div>';
+        if ($err) echo '<div class="msg">' . e($err) . '</div>'; ?>
+  <form method="post">
+    <label for="username">Username</label>
+    <input id="username" name="username" value="<?= e($_POST['username'] ?? ($local ? 'admin1234' : '')) ?>" required autofocus autocomplete="username">
+    <label for="password">Password</label>
+    <input id="password" type="password" name="password" value="<?= $local ? '12345678' : '' ?>" required autocomplete="current-password">
+    <button>Log in</button>
+  </form>
+  <p class="alt-link">No account? <a href="signup.php">Sign up</a></p>
+</section>
 <?php require 'footer.php'; ?>
