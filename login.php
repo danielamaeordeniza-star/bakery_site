@@ -2,7 +2,7 @@
 require_once 'config.php';
 
 // Where customers land after logging in. Change to match your file name.
-$dashboardPage = 'dashboard.php';
+$dashboardPage = 'index.php';   // page customers land on after login
 
 // ---- test customer account (for testing only) ----
 define('SEED_CUSTOMER', true);   // set to false when you're done testing
