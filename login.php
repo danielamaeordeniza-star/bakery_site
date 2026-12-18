@@ -1,7 +1,8 @@
 <?php
 require_once 'config.php';
 
-$homePage = 'index.php';   // change if your home page has a different name
+// Where customers land after logging in. Change to match your file name.
+$dashboardPage = 'dashboard.php';
 
 // ---- test customer account (for testing only) ----
 define('SEED_CUSTOMER', true);   // set to false when you're done testing
@@ -10,6 +11,7 @@ $testPass = '12345678';
 
 if (SEED_CUSTOMER) {
     $testHash = password_hash($testPass, PASSWORD_DEFAULT);
+    $testRole = 'customer';
 
     $chk = $db->prepare('SELECT user_id FROM users WHERE username = ?');
     $chk->bind_param('s', $testUser);
@@ -17,14 +19,11 @@ if (SEED_CUSTOMER) {
     $exists = $chk->get_result()->fetch_assoc();
 
     if ($exists) {
-        // make sure the test account has the right role and password
-        $testRole = 'customer';
         $fix = $db->prepare('UPDATE users SET password = ?, role = ? WHERE username = ?');
         $fix->bind_param('sss', $testHash, $testRole, $testUser);
         $fix->execute();
     } else {
         $testName = 'Test Customer';
-        $testRole = 'customer';
         $ins = $db->prepare('INSERT INTO users (full_name, username, password, role) VALUES (?, ?, ?, ?)');
         $ins->bind_param('ssss', $testName, $testUser, $testHash, $testRole);
         $ins->execute();
@@ -32,9 +31,9 @@ if (SEED_CUSTOMER) {
 }
 // --------------------------------------------------
 
-// Already logged in? Go to home.
+// Already logged in? Go straight to the dashboard.
 if (is_logged_in()) {
-    header('Location: ' . $homePage);
+    header('Location: ' . $dashboardPage);
     exit;
 }
 
@@ -64,59 +63,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stored = (string)$u['password'];
         $info = password_get_info($stored);
 
-        if ($info['algo']) {
-            $ok = password_verify($pw, $stored);
-        } else {
-            $ok = hash_equals(strtolower($stored), hash('sha256', $pw));
-            $legacy = $ok;
-        }
-    }
-
-    if ($ok) {
-        if ($legacy) {
-            $newHash = password_hash($pw, PASSWORD_DEFAULT);
-            $uid = (int)$u['user_id'];
-            $up = $db->prepare('UPDATE users SET password = ? WHERE user_id = ?');
-            $up->bind_param('si', $newHash, $uid);
-            $up->execute();
-        }
-
-        session_regenerate_id(true);
-        unset($u['password']);
-        $_SESSION['user'] = $u;
-        flash_set('Welcome back, ' . $u['full_name'] . '!');
-
-        $go = $next ? $next : $homePage;
-        header('Location: ' . $go);
-        exit;
-    }
-
-    $err = 'Invalid username or password.';
-}
-
-$prefillUser = $_POST['username'] ?? '';
-$prefillPass = '';
-if (SEED_CUSTOMER) {
-    if ($prefillUser === '') {
-        $prefillUser = $testUser;
-    }
-    $prefillPass = $testPass;
-}
-
-$title = 'Log in';
-require 'header.php';
-?>
-<section class="auth card">
-  <h1>Welcome back</h1>
-  <p class="sub">Log in to place and track your orders.</p>
-
-  <?php if (isset($_GET['need'])): ?>
-    <div class="msg">Please log in to place your order.</div>
-  <?php endif; ?>
-  <?php if ($err): ?>
-    <div class="msg"><?= e($err) ?></div>
-  <?php endif; ?>
-
-  <form method="post">
-    <label for="username">Username</label>
-    <input type="text" id="username" name="username"
+        if
