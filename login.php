@@ -1,28 +1,36 @@
 <?php
 require_once 'config.php';
 
-$homePage = 'index.php';   // change this if your home page has a different name
+$homePage = 'index.php';   // change if your home page has a different name
 
-// ---- test customer account (LOCAL ONLY) ----
+// ---- test customer account (for testing only) ----
+define('SEED_CUSTOMER', true);   // set to false when you're done testing
 $testUser = 'customer1234';
 $testPass = '12345678';
 
-if (!empty($local)) {
+if (SEED_CUSTOMER) {
+    $testHash = password_hash($testPass, PASSWORD_DEFAULT);
+
     $chk = $db->prepare('SELECT user_id FROM users WHERE username = ?');
     $chk->bind_param('s', $testUser);
     $chk->execute();
     $exists = $chk->get_result()->fetch_assoc();
 
-    if (!$exists) {
+    if ($exists) {
+        // make sure the test account has the right role and password
+        $testRole = 'customer';
+        $fix = $db->prepare('UPDATE users SET password = ?, role = ? WHERE username = ?');
+        $fix->bind_param('sss', $testHash, $testRole, $testUser);
+        $fix->execute();
+    } else {
         $testName = 'Test Customer';
         $testRole = 'customer';
-        $testHash = password_hash($testPass, PASSWORD_DEFAULT);
         $ins = $db->prepare('INSERT INTO users (full_name, username, password, role) VALUES (?, ?, ?, ?)');
         $ins->bind_param('ssss', $testName, $testUser, $testHash, $testRole);
         $ins->execute();
     }
 }
-// --------------------------------------------
+// --------------------------------------------------
 
 // Already logged in? Go to home.
 if (is_logged_in()) {
@@ -88,7 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $prefillUser = $_POST['username'] ?? '';
 $prefillPass = '';
-if (!empty($local)) {
+if (SEED_CUSTOMER) {
     if ($prefillUser === '') {
         $prefillUser = $testUser;
     }
@@ -111,14 +119,4 @@ require 'header.php';
 
   <form method="post">
     <label for="username">Username</label>
-    <input id="username" name="username" value="<?= e($prefillUser) ?>" required autofocus autocomplete="username">
-
-    <label for="password">Password</label>
-    <input id="password" type="password" name="password" value="<?= e($prefillPass) ?>" required autocomplete="current-password">
-
-    <button>Log in</button>
-  </form>
-
-  <p class="alt-link">No account? <a href="signup.php">Sign up</a></p>
-</section>
-<?php require 'footer.php'; ?>
+    <input type="text" id="username" name="username"
