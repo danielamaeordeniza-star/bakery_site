@@ -111,7 +111,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $prefillUser = $_POST['username'] ?? '';
 $prefillPass = '';
-if (SEED_CUSTOMER) {
+$fromSignup = false;
+
+// Coming from the sign up page? Prefill the new username.
+if ($prefillUser === '' && isset($_GET['user']) && preg_match('/^[A-Za-z0-9_.]{3,30}$/', $_GET['user'])) {
+    $prefillUser = $_GET['user'];
+    $fromSignup = true;
+}
+
+if (SEED_CUSTOMER && !$fromSignup) {
     if ($prefillUser === '') {
         $prefillUser = $testUser;
     }
