@@ -1,13 +1,13 @@
 <?php
 require_once 'config.php';
 
-// Where customers land after logging in. Change to match your file name.
-$dashboardPage = 'index.php';   // page customers land on after login
+// Where customers land after logging in
+$homePage = 'index.php';
 
-// ---- test customer account (for testing only) ----
-define('SEED_CUSTOMER', true);   // set to false when you're done testing
+// ---- test customer account (testing only) ----
+define('SEED_CUSTOMER', true);   // set to false before going live
 $testUser = 'customer1234';
-$testPass = 'bakery123';
+$testPass = '12345678';
 
 if (SEED_CUSTOMER) {
     $testHash = password_hash($testPass, PASSWORD_DEFAULT);
@@ -29,11 +29,11 @@ if (SEED_CUSTOMER) {
         $ins->execute();
     }
 }
-// --------------------------------------------------
+// ----------------------------------------------
 
-// Already logged in? Go straight to the dashboard.
+// Already logged in? Go to the home page.
 if (is_logged_in()) {
-    header('Location: ' . $dashboardPage);
+    header('Location: ' . $homePage);
     exit;
 }
 
@@ -85,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['user'] = $u;
         flash_set('Welcome back, ' . $u['full_name'] . '!');
 
-        $go = $next ? $next : $dashboardPage;
+        $go = $next ? $next : $homePage;
         header('Location: ' . $go);
         exit;
     }
