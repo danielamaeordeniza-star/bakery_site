@@ -47,10 +47,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $pw = (string)($_POST['password'] ?? '');
 
-    // Only customer accounts can log in here
+    // Customers can log in here; staff and admin accounts cannot
     $sql = "SELECT user_id, full_name, username, password, role, created_at
             FROM users
-            WHERE username = ? AND role = 'customer'";
+            WHERE username = ? AND role NOT IN ('admin', 'staff')";
     $s = $db->prepare($sql);
     $s->bind_param('s', $username);
     $s->execute();
