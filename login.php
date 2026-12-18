@@ -7,7 +7,7 @@ $dashboardPage = 'index.php';   // page customers land on after login
 // ---- test customer account (for testing only) ----
 define('SEED_CUSTOMER', true);   // set to false when you're done testing
 $testUser = 'customer1234';
-$testPass = '12345678';
+$testPass = 'bakery123';
 
 if (SEED_CUSTOMER) {
     $testHash = password_hash($testPass, PASSWORD_DEFAULT);
