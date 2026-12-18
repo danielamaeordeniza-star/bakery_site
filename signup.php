@@ -1,13 +1,21 @@
 <?php
 require_once 'config.php';
-if (is_logged_in()) { header('Location: ' . (is_staff() ? 'staff.php' : 'menu.php')); exit; }
+
+// Where customers land after logging in / signing up
+$customerHome = 'index.php';
+
+if (is_logged_in()) {
+    $dest = is_staff() ? 'staff.php' : $customerHome;
+    header('Location: ' . $dest);
+    exit;
+}
 
 $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $n  = trim($_POST['efrelyn'] ?? '');
-    $un = trim($_POST['admin1234'] ?? '');
-    $pw = (string)($_POST['123456'] ?? '');
-    $pc = (string)($_POST['123456'] ?? '');
+    $n  = trim($_POST['full_name'] ?? '');
+    $un = trim($_POST['username'] ?? '');
+    $pw = (string)($_POST['password'] ?? '');
+    $pc = (string)($_POST['confirm'] ?? '');
 
     if ($n === '' || mb_strlen($n) > 100) {
         $err = 'Please enter your full name.';
@@ -30,40 +38,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $role = 'customer';
         $s = $db->prepare('INSERT INTO users (full_name, username, password, role) VALUES (?,?,?,?)');
         $s->bind_param('ssss', $n, $un, $h, $role);
+
         if ($s->execute()) {
-            // log the new customer in straight away
-            session_regenerate_id(true);
-            $_SESSION['user'] = [
-                'user_id'    => (int)$db->insert_id,
-                'full_name'  => $n,
-                'username'   => $un,
-                'role'       => $role,
-                'created_at' => date('Y-m-d H:i:s'),
-            ];
-            flash_set('Welcome to ' . $SITE . ', ' . $n . '! Your account is ready.');
-            header('Location: menu.php'); exit;
+            // account created: send the customer to the login page
+            flash_set('Account created! Please log in, ' . $n . '.');
+            header('Location: login.php?user=' . urlencode($un));
+            exit;
         }
-        $err = ($db->errno == 1062)
-             ? 'That username is already taken. Please choose another.'
-             : 'Could not create the account: ' . $db->error;
+
+        if ($db->errno == 1062) {
+            $err = 'That username is already taken. Please choose another.';
+        } else {
+            $err = 'Could not create the account: ' . $db->error;
+        }
     }
 }
-$title = 'Join us'; require 'header.php'; ?>
+
+$title = 'Join us';
+require 'header.php';
+?>
 <section class="auth card">
   <h1>Join us</h1>
   <p class="sub">Create an account to order your favourite bakes.</p>
-  <?php if ($err) echo '<div class="msg">' . e($err) . '</div>'; ?>
+
+  <?php if ($err): ?>
+    <div class="msg"><?= e($err) ?></div>
+  <?php endif; ?>
+
   <form method="post">
     <label for="full_name">Full name</label>
-    <input id="full_name" name="full_name" value="<?= e($_POST['full_name'] ?? '') ?>" required autocomplete="name">
+    <input type="text" id="full_name" name="full_name" value="<?= e($_POST['full_name'] ?? '') ?>" required autofocus autocomplete="name">
+
     <label for="username">Username</label>
-    <input id="username" name="username" value="<?= e($_POST['username'] ?? '') ?>" required autocomplete="username">
+    <input type="text" id="username" name="username" value="<?= e($_POST['username'] ?? '') ?>" required autocomplete="username">
+
     <label for="password">Password (6+ characters)</label>
     <input id="password" type="password" name="password" required minlength="6" autocomplete="new-password">
+
     <label for="confirm">Confirm password</label>
     <input id="confirm" type="password" name="confirm" required minlength="6" autocomplete="new-password">
-    <button>Create account</button>
+
+    <button type="submit">Create account</button>
   </form>
+
   <p class="alt-link">Already have an account? <a href="login.php">Log in</a></p>
 </section>
 <?php require 'footer.php'; ?>
