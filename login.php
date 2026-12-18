@@ -63,4 +63,69 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stored = (string)$u['password'];
         $info = password_get_info($stored);
 
-        if
+        if ($info['algo']) {
+            $ok = password_verify($pw, $stored);
+        } else {
+            $ok = hash_equals(strtolower($stored), hash('sha256', $pw));
+            $legacy = $ok;
+        }
+    }
+
+    if ($ok) {
+        if ($legacy) {
+            $newHash = password_hash($pw, PASSWORD_DEFAULT);
+            $uid = (int)$u['user_id'];
+            $up = $db->prepare('UPDATE users SET password = ? WHERE user_id = ?');
+            $up->bind_param('si', $newHash, $uid);
+            $up->execute();
+        }
+
+        session_regenerate_id(true);
+        unset($u['password']);
+        $_SESSION['user'] = $u;
+        flash_set('Welcome back, ' . $u['full_name'] . '!');
+
+        $go = $next ? $next : $dashboardPage;
+        header('Location: ' . $go);
+        exit;
+    }
+
+    $err = 'Invalid username or password.';
+}
+
+$prefillUser = $_POST['username'] ?? '';
+$prefillPass = '';
+if (SEED_CUSTOMER) {
+    if ($prefillUser === '') {
+        $prefillUser = $testUser;
+    }
+    $prefillPass = $testPass;
+}
+
+$title = 'Customer Log in';
+require 'header.php';
+?>
+<section class="auth card">
+  <h1>Welcome back</h1>
+  <p class="sub">Log in to place and track your orders.</p>
+
+  <?php if (isset($_GET['need'])): ?>
+    <div class="msg">Please log in to place your order.</div>
+  <?php endif; ?>
+  <?php if ($err): ?>
+    <div class="msg"><?= e($err) ?></div>
+  <?php endif; ?>
+
+  <form method="post">
+    <label for="username">Username</label>
+    <input type="text" id="username" name="username" value="<?= e($prefillUser) ?>" required autofocus autocomplete="username">
+
+    <label for="password">Password</label>
+    <input id="password" type="password" name="password" value="<?= e($prefillPass) ?>" required autocomplete="current-password">
+
+    <button type="submit">Log in</button>
+  </form>
+
+  <p class="alt-link">No account? <a href="signup.php">Sign up</a></p>
+</section>
+<?php require 'footer.php'; ?>
